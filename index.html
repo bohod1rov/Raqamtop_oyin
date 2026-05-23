@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>RAQAM — Son Topish O'yini</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Courier New', monospace;
+  background: #0a0a0f;
+  color: #e8e0ff;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+#bg-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.screen { position: relative; z-index: 1; }
+.screen { display: none; padding: 2rem 1.5rem; }
+.screen.active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.logo {
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -2px;
+  color: #c084fc;
+  text-shadow: 0 0 40px rgba(192,132,252,0.4);
+  margin-bottom: 0.3rem;
+  font-family: Georgia, serif;
+}
+.tagline {
+  color: #7c6fa0;
+  font-size: 0.85rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 3rem;
+}
+
+.card {
+  background: #13111f;
+  border: 1px solid #2d2640;
+  border-radius: 16px;
+  padding: 2rem;
+  width: 100%;
+  max-width: 420px;
+}
+
+.input-label {
+  font-size: 0.75rem;
+  color: #7c6fa0;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+input[type=text], input[type=number], input[type=tel] {
+  width: 100%;
+  background: #0d0b17;
+  border: 1px solid #2d2640;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  font-size: 1.1rem;
+  color: #e8e0ff;
+  font-family: 'Courier New', monospace;
+  outline: none;
+  transition: border-color 0.2s;
+  margin-bottom: 1rem;
+  /* Prevent zoom on iOS */
+  font-size: max(16px, 1.1rem);
+  -webkit-appearance: none;
+  appearance: none;
+  border-radius: 10px;
+}
+input:focus { border-color: #c084fc; }
+/* Hide number spinners */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
+
+.btn {
+  width: 100%;
+  padding: 1rem;
+  border-radius: 12px;
+  border: none;
+  font-size: 1rem;
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.15s;
+  /* Larger touch target */
+  min-height: 52px;
+  touch-action: manipulation;
+}
+.btn-primary { background: #c084fc; color: #0a0a0f; }
+.btn-primary:hover, .btn-primary:active { background: #d8a8ff; transform: translateY(-1px); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-secondary {
+  background: transparent;
+  color: #c084fc;
+  border: 1px solid #c084fc;
+  margin-top: 0.75rem;
+}
+.btn-secondary:hover, .btn-secondary:active { background: #1a1530; }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 1.2rem 0;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #2d2640;
+}
+.divider span { color: #4a3f6b; font-size: 0.75rem; }
+
+/* LOBBY */
+#lobby-screen.active {
+  padding: 1.5rem 1rem;
+}
+.lobby-wrapper {
+  width: 100%;
+  max-width: 580px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Code card */
+.lobby-code-card {
+  background: #13111f;
+  border: 1px solid #2d2640;
+  border-radius: 20px;
+  padding: 1.5rem 2rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.lobby-code-card::before {
+  content: '';
+  position: absolute;
+  top: -40px; left: 50%;
+  transform: translateX(-50%);
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(192,132,252,0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+.lobby-code-label {
+  font-size: 0.7rem;
+  color: #4a3f6b;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
+}
+.room-code {
+  font-size: 3.5rem;
+  font-weight: 700;
+  letter-spacing: 10px;
+  color: #c084fc;
+  text-shadow: 0 0 30px rgba(192,132,252,0.35);
+  display: block;
+  margin: 0.25rem 0 0.75rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: all;
+  transition: text-shadow 0.2s;
+}
+.room-code:active { text-shadow: 0 0 50px rgba(192,132,252,0.7); }
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(192,132,252,0.1);
+  border: 1px solid rgba(192,132,252,0.25);
+  border-radius: 30px;
+  color: #c084fc;
+  font-size: 0.8rem;
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 0.5rem 1.25rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.15s;
+}
+.share-btn:active { background: rgba(192,132,252,0.2); transform: scale(0.97); }
+
+/* Players card */
+.lobby-players-card {
+  background: #13111f;
+  border: 1px solid #2d2640;
+  border-radius: 20px;
+  padding: 1.25rem 1.5rem;
+  flex: 1;
+}
+.lobby-players-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.lobby-players-title {
+  font-size: 0.7rem;
+  color: #4a3f6b;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.lobby-count-badge {
+  font-size: 0.75rem;
+  background: #0d0b17;
+  border: 1px solid #2d2640;
+  border-radius: 20px;
+  padding: 3px 12px;
+  color: #7c6fa0;
+  font-family: 'Courier New', monospace;
+  transition: color 0.3s;
+}
+.lobby-count-badge.ready { color: #4ade80; border-color: rgba(74,222,128,0.3); }
+
+.players-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.player-item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: #0d0b17;
+  border: 1px solid #1a1530;
+  font-size: 0.9rem;
+  animation: slideIn 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+.player-item.host {
+  border-color: rgba(192,132,252,0.25);
+  background: linear-gradient(90deg, #0f0d1e 0%, #0d0b17 100%);
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.player-num {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: #1a1530;
+  border: 1px solid #2d2640;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #7c6fa0;
+  flex-shrink: 0;
+}
+.player-item.host .player-num {
+  background: rgba(192,132,252,0.15);
+  border-color: rgba(192,132,252,0.3);
+  color: #c084fc;
+}
+.player-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(74,222,128,0.5);
+}
+.player-name-wrap { flex: 1; min-width: 0; }
+.player-name-text {
+  font-weight: 600;
+  color: #e8e0ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player-you-tag {
+  font-size: 0.7rem;
+  color: #7c6fa0;
+  font-weight: 400;
+  margin-left: 4px;
+}
+.host-badge {
+  font-size: 0.62rem;
+  background: rgba(192,132,252,0.13);
+  color: #c084fc;
+  padding: 3px 9px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+
+/* Empty slots */
+.empty-slots { margin-top: 0.5rem; }
+.empty-slot {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.65rem 1rem;
+  border-radius: 12px;
+  border: 1px dashed #1a1530;
+  margin-bottom: 0.4rem;
+  opacity: 0.4;
+}
+.empty-slot-num {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 1px dashed #2d2640;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem;
+  color: #2d2640;
+}
+.empty-slot-text { font-size: 0.78rem; color: #2d2640; letter-spacing: 1px; }
+
+/* Bottom bar */
+.lobby-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.lobby-status {
+  text-align: center;
+  color: #7c6fa0;
+  font-size: 0.8rem;
+  letter-spacing: 1px;
+  padding: 0.5rem;
+}
+
+@media (max-width: 620px) {
+  .room-code { font-size: 2.8rem; letter-spacing: 7px; }
+  .lobby-code-card { padding: 1.25rem 1.5rem; }
+  .lobby-players-card { padding: 1rem 1.25rem; }
+}
+
+/* GAME */
+#game-screen.active {
+  justify-content: flex-start;
+  padding: 0.75rem;
+}
+
+.game-header {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.25rem;
+  background: #13111f;
+  border-radius: 12px;
+  border: 1px solid #2d2640;
+  margin-bottom: 0.75rem;
+}
+.game-round { font-size: 0.75rem; color: #7c6fa0; letter-spacing: 2px; }
+.range-display { font-size: 1rem; font-weight: 700; color: #c084fc; }
+
+.turn-indicator {
+  width: 100%;
+  max-width: 720px;
+  padding: 0.85rem 1.25rem;
+  border-radius: 10px;
+  text-align: center;
+  margin-bottom: 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: all 0.3s;
+}
+.turn-mine {
+  background: rgba(192,132,252,0.13);
+  border: 1px solid rgba(192,132,252,0.35);
+  color: #d8a8ff;
+}
+.turn-other {
+  background: #13111f;
+  border: 1px solid #2d2640;
+  color: #7c6fa0;
+}
+
+.game-area {
+  width: 100%;
+  max-width: 720px;
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  gap: 0.75rem;
+}
+
+.guess-section { display: flex; flex-direction: column; gap: 0.75rem; }
+
+.number-input-card {
+  background: #13111f;
+  border: 1px solid #2d2640;
+  border-radius: 16px;
+  padding: 1.25rem;
+}
+
+/* Mobile number pad */
+.mobile-numpad {
+  display: none;
+  margin-top: 0.75rem;
+}
+.numpad-display {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #c084fc;
+  text-align: center;
+  padding: 0.75rem;
+  background: #0d0b17;
+  border-radius: 10px;
+  border: 1px solid #2d2640;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.75rem;
+  letter-spacing: 2px;
+}
+.numpad-display.placeholder { color: #4a3f6b; }
+.numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.np-btn {
+  background: #1a1530;
+  border: 1px solid #2d2640;
+  border-radius: 10px;
+  color: #e8e0ff;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-family: 'Courier New', monospace;
+  padding: 1rem 0.5rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.1s, transform 0.1s;
+  min-height: 56px;
+}
+.np-btn:active { background: #2d2640; transform: scale(0.95); }
+.np-btn.del { color: #f472b6; font-size: 1.1rem; }
+.np-btn.empty { background: transparent; border-color: transparent; pointer-events: none; }
+
+/* Desktop big input hidden on mobile */
+.desktop-input-wrapper { display: block; }
+
+.hint-bar {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  flex-wrap: wrap;
+}
+.hint-tag {
+  font-size: 0.7rem;
+  padding: 4px 12px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+}
+.hint-higher { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+.hint-lower  { background: #3b0764; color: #e879f9; border: 1px solid #7e22ce; }
+.hint-hot    { background: #7c2d12; color: #fdba74; border: 1px solid #c2410c; }
+.hint-warm   { background: #1a1206; color: #fbbf24; border: 1px solid #92400e; }
+
+.history-card {
+  background: #13111f;
+  border: 1px solid #2d2640;
+  border-radius: 16px;
+  padding: 1.25rem;
+  overflow-y: auto;
+  max-height: 260px;
+  -webkit-overflow-scrolling: touch;
+}
+.history-title {
+  font-size: 0.7rem;
+  color: #4a3f6b;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  background: #0d0b17;
+}
+.history-num { font-weight: 700; font-size: 1.1rem; color: #c084fc; }
+.history-meta { font-size: 0.75rem; color: #4a3f6b; }
+.res-higher { color: #4ade80; }
+.res-lower  { color: #f472b6; }
+.res-found  { color: #fbbf24; font-weight: 700; }
+
+.players-panel {
+  background: #13111f;
+  border: 1px solid #2d2640;
+  border-radius: 16px;
+  padding: 1.25rem;
+  align-self: start;
+}
+.panel-title {
+  font-size: 0.7rem;
+  color: #4a3f6b;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 1rem;
+}
+.score-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #1a1530;
+  font-size: 0.85rem;
+}
+.score-item:last-child { border: none; }
+.score-name { display: flex; align-items: center; gap: 0.5rem; }
+.active-player { color: #c084fc; font-weight: 700; }
+.darra-count { font-size: 0.8rem; color: #7c6fa0; }
+
+/* RESULT SCREENS */
+#round-over-screen.active, #gameover-screen.active { justify-content: center; }
+.result-screen {
+  text-align: center;
+  padding: 1.5rem;
+  max-width: 480px;
+  width: 100%;
+}
+.result-emoji { font-size: 4rem; margin-bottom: 1rem; }
+.result-title { font-size: 1.8rem; font-weight: 700; color: #c084fc; margin-bottom: 0.5rem; }
+.result-sub { color: #7c6fa0; font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.6; }
+
+.final-scores {
+  width: 100%;
+  background: #13111f;
+  border-radius: 12px;
+  border: 1px solid #2d2640;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+.final-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  margin-bottom: 0.3rem;
+  font-size: 0.9rem;
+}
+.final-item.loser-row {
+  background: rgba(192,132,252,0.1);
+  border: 1px solid rgba(192,132,252,0.25);
+}
+.final-item.winner-row {
+  background: rgba(74,222,128,0.08);
+  border: 1px solid rgba(74,222,128,0.2);
+}
+.darras { color: #ef4444; }
+
+/* NOTIFICATION */
+.notification {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  left: 1rem;
+  background: #1a1530;
+  border: 1px solid rgba(192,132,252,0.35);
+  border-radius: 10px;
+  padding: 0.85rem 1.25rem;
+  font-size: 0.9rem;
+  color: #e8e0ff;
+  z-index: 999;
+  transform: translateY(-120%);
+  transition: transform 0.3s;
+  text-align: center;
+}
+.notification.show { transform: translateY(0); }
+
+.copy-hint {
+  font-size: 0.7rem;
+  color: #4a3f6b;
+  text-align: center;
+  margin-top: 0.25rem;
+}
+
+/* ===== MOBILE RESPONSIVE ===== */
+@media (max-width: 620px) {
+  .logo { font-size: 2.2rem; }
+  .tagline { font-size: 0.72rem; letter-spacing: 2px; margin-bottom: 2rem; }
+  .card { padding: 1.5rem 1.25rem; }
+  .room-code { font-size: 2.2rem; letter-spacing: 5px; padding: 1.2rem; }
+
+  #game-screen.active { padding: 0.6rem; }
+  .game-area { grid-template-columns: 1fr; }
+
+  /* On mobile: hide desktop big input, show numpad */
+  .desktop-input-wrapper { display: none; }
+  .mobile-numpad { display: block; }
+
+  .players-panel { order: -1; }
+  .players-panel .panel-title { display: inline; }
+  /* Compact players panel on mobile */
+  .players-panel {
+    padding: 0.85rem 1rem;
+  }
+  #game-players {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .score-item {
+    flex: 1;
+    min-width: 130px;
+    border-bottom: none;
+    background: #0d0b17;
+    border-radius: 8px;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid #1a1530;
+    font-size: 0.78rem;
+  }
+  .history-card { max-height: 200px; }
+  .game-header { padding: 0.7rem 1rem; }
+  .range-display { font-size: 0.9rem; }
+  .hint-tag { font-size: 0.68rem; padding: 3px 9px; }
+}
+
+@media (max-width: 380px) {
+  .logo { font-size: 1.8rem; }
+  .room-code { font-size: 1.8rem; letter-spacing: 3px; }
+  .np-btn { font-size: 1.2rem; min-height: 50px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- ========== HOME ========== -->
+<div id="home-screen" class="screen active">
+  <div style="text-align:center; margin-bottom:2rem;">
+    <div class="logo">RAQAM</div>
+    <div class="tagline">Son topish o'yini • 0–500</div>
+  </div>
+  <div class="card">
+    <label class="input-label">Ismingiz</label>
+    <input type="text" id="player-name" placeholder="Ismingizni kiriting..." maxlength="16"
+      autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false">
+
+    <button class="btn btn-primary" onclick="createRoom()">+ Yangi xona ochish</button>
+
+    <div class="divider"><span>yoki mavjud xonaga kiring</span></div>
+
+    <label class="input-label">Xona kodi</label>
+    <input type="text" id="room-code-input" placeholder="XXXX" maxlength="4"
+      style="text-transform:uppercase;letter-spacing:4px;text-align:center;"
+      autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+
+    <button class="btn btn-secondary" onclick="joinRoom()">Xonaga kirish →</button>
+  </div>
+</div>
+
+<!-- ========== LOBBY ========== -->
+<div id="lobby-screen" class="screen">
+  <div class="lobby-wrapper">
+
+    <!-- Xona kodi kartochkasi -->
+    <div class="lobby-code-card">
+      <div class="lobby-code-label">Xona kodi — do'stlaringizga bering</div>
+      <span class="room-code" id="display-code" onclick="copyCode()">----</span>
+      <div>
+        <button class="share-btn" onclick="copyCode()">
+          <span>📤</span> Ulashish / Nusxalash
+        </button>
+      </div>
+    </div>
+
+    <!-- O'yinchilar kartochkasi -->
+    <div class="lobby-players-card">
+      <div class="lobby-players-header">
+        <div class="lobby-players-title">O'yinchilar</div>
+        <div class="lobby-count-badge" id="lobby-count-badge">0 / 10</div>
+      </div>
+      <div class="players-list" id="lobby-players"></div>
+      <div class="empty-slots" id="empty-slots"></div>
+    </div>
+
+    <!-- Pastki boshqaruv -->
+    <div class="lobby-bottom">
+      <div class="lobby-status" id="lobby-status">O'yinchilar kutilmoqda...</div>
+      <div id="host-controls" style="display:none;">
+        <button class="btn btn-primary" id="start-btn" onclick="startGame()" disabled>
+          O'yinni boshlash
+        </button>
+      </div>
+      <div id="guest-waiting" style="display:none; text-align:center; color:#4a3f6b; font-size:0.85rem; padding:0.5rem;">
+        ⏳ Xona egasi o'yinni boshlaguncha kuting...
+      </div>
+      <button class="btn btn-secondary" onclick="leaveRoom()">← Chiqish</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== GAME ========== -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div>
+      <div class="game-round" id="round-label">RAUND 1</div>
+      <div style="font-size:0.8rem; color:#7c6fa0; margin-top:3px;" id="guess-count-label">0 ta taxmin</div>
+    </div>
+    <div class="range-display" id="range-display">0 — 500</div>
+    <div style="text-align:right;">
+      <div style="font-size:0.7rem;color:#4a3f6b;">XONA</div>
+      <div style="font-size:1rem;font-weight:700;color:#c084fc;" id="game-room-code">----</div>
+    </div>
+  </div>
+
+  <div class="turn-indicator turn-other" id="turn-indicator">Yuklanmoqda...</div>
+
+  <div class="game-area">
+    <div class="guess-section">
+      <div class="number-input-card">
+
+        <!-- Desktop input -->
+        <div class="desktop-input-wrapper">
+          <input type="number" id="guess-input"
+            style="font-size:2.5rem;text-align:center;font-weight:700;color:#c084fc;padding:1rem;margin-bottom:0;width:100%;background:#0d0b17;border:1px solid #2d2640;border-radius:10px;outline:none;"
+            placeholder="?" min="0" max="500" disabled>
+        </div>
+
+        <!-- Mobile numpad -->
+        <div class="mobile-numpad">
+          <div class="numpad-display placeholder" id="numpad-display">?</div>
+          <div class="numpad-grid">
+            <button class="np-btn" onclick="numpadPress('1')">1</button>
+            <button class="np-btn" onclick="numpadPress('2')">2</button>
+            <button class="np-btn" onclick="numpadPress('3')">3</button>
+            <button class="np-btn" onclick="numpadPress('4')">4</button>
+            <button class="np-btn" onclick="numpadPress('5')">5</button>
+            <button class="np-btn" onclick="numpadPress('6')">6</button>
+            <button class="np-btn" onclick="numpadPress('7')">7</button>
+            <button class="np-btn" onclick="numpadPress('8')">8</button>
+            <button class="np-btn" onclick="numpadPress('9')">9</button>
+            <button class="np-btn empty"></button>
+            <button class="np-btn" onclick="numpadPress('0')">0</button>
+            <button class="np-btn del" onclick="numpadPress('del')">⌫</button>
+          </div>
+        </div>
+
+        <div class="hint-bar" id="hint-bar"></div>
+        <button class="btn btn-primary" style="margin-top:1rem;"
+          id="guess-btn" onclick="makeGuess()" disabled>
+          Taxmin qilish →
+        </button>
+      </div>
+
+      <div class="history-card">
+        <div class="history-title">Taxminlar tarixi</div>
+        <div id="guess-history">
+          <div style="color:#4a3f6b;font-size:0.8rem;text-align:center;padding:1rem;">
+            Hali taxmin yo'q
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="players-panel">
+        <div class="panel-title">O'yinchilar</div>
+        <div id="game-players"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ROUND OVER ========== -->
+<div id="round-over-screen" class="screen">
+  <div class="result-screen">
+    <div class="result-emoji">🎯</div>
+    <div class="result-title" id="round-title">Son topildi!</div>
+    <div class="result-sub" id="round-sub"></div>
+    <div class="final-scores" id="round-scores"></div>
+    <div id="round-controls"></div>
+  </div>
+</div>
+
+<!-- ========== GAME OVER ========== -->
+<div id="gameover-screen" class="screen">
+  <div class="result-screen">
+    <div class="result-emoji">🏆</div>
+    <div class="result-title">O'yin tugadi!</div>
+    <div class="result-sub" id="gameover-sub"></div>
+    <div class="final-scores" id="gameover-scores"></div>
+    <button class="btn btn-primary" onclick="resetToHome()"
+      style="max-width:300px; margin-top:0.5rem;">
+      Bosh sahifaga qaytish
+    </button>
+  </div>
+</div>
+
+<div class="notification" id="notif"></div>
+
+<script>
+// ==============================
+//  STATE
+// ==============================
+const PREFIX = 'raqam_v2_';
+let myId   = 'p_' + Math.random().toString(36).substr(2, 9);
+let myName = '';
+let currentRoom = null;
+let isHost = false;
+let syncInterval      = null;
+let heartbeatInterval = null;
+let lastActionSeen    = null;
+let numpadValue       = '';   // mobile numpad buffer
+
+// ==============================
+//  MOBILE NUMPAD
+// ==============================
+function numpadPress(key) {
+  var room = getRoomData(currentRoom);
+  if (!room) return;
+  var players = room.players;
+  var tIdx = room.currentTurnIdx % players.length;
+  var cur = players[tIdx];
+  if (!cur || cur.id !== myId) return; // not my turn
+
+  if (key === 'del') {
+    numpadValue = numpadValue.slice(0, -1);
+  } else {
+    if (numpadValue.length >= 3) return; // max 3 digits (0-500)
+    numpadValue += key;
+    // prevent leading zeros (except single '0')
+    if (numpadValue.length > 1 && numpadValue[0] === '0') {
+      numpadValue = numpadValue.slice(1);
+    }
+  }
+  var disp = document.getElementById('numpad-display');
+  if (numpadValue === '') {
+    disp.textContent = '?';
+    disp.classList.add('placeholder');
+  } else {
+    disp.textContent = numpadValue;
+    disp.classList.remove('placeholder');
+  }
+  // also sync to hidden desktop input
+  document.getElementById('guess-input').value = numpadValue;
+}
+
+function resetNumpad() {
+  numpadValue = '';
+  var disp = document.getElementById('numpad-display');
+  if (disp) { disp.textContent = '?'; disp.classList.add('placeholder'); }
+  document.getElementById('guess-input').value = '';
+}
+
+// ==============================
+//  STORAGE HELPERS
+// ==============================
+function getRoomData(code) {
+  try {
+    var raw = localStorage.getItem(PREFIX + code);
+    return raw ? JSON.parse(raw) : null;
+  } catch(e) { return null; }
+}
+function setRoomData(code, data) {
+  localStorage.setItem(PREFIX + code, JSON.stringify(data));
+}
+function genCode() {
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var c = '';
+  for (var i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+
+// ==============================
+//  UI HELPERS
+// ==============================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  // scroll to top on screen change
+  window.scrollTo(0, 0);
+}
+
+var notifTimer = null;
+function notify(msg, duration) {
+  duration = duration || 3000;
+  var el = document.getElementById('notif');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (notifTimer) clearTimeout(notifTimer);
+  notifTimer = setTimeout(function(){ el.classList.remove('show'); }, duration);
+}
+
+function copyCode() {
+  if (!currentRoom) return;
+  if (navigator.share) {
+    // Native share on mobile (much better UX)
+    navigator.share({
+      title: "RAQAM o'yini",
+      text: "RAQAM o'yiniga qo'shiling! Xona kodi: " + currentRoom,
+    }).catch(function(){});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(currentRoom)
+      .then(function(){ notify('Kod nusxalandi: ' + currentRoom); })
+      .catch(function(){ notify('Kod: ' + currentRoom, 5000); });
+  } else {
+    notify('Kod: ' + currentRoom, 5000);
+  }
+}
+
+// ==============================
+//  CREATE / JOIN
+// ==============================
+function createRoom() {
+  myName = document.getElementById('player-name').value.trim();
+  if (!myName) { notify('Ismingizni kiriting!'); return; }
+
+  var code = genCode();
+  var room = {
+    code: code,
+    host: myId,
+    status: 'lobby',
+    players: [{ id: myId, name: myName, darras: 0, lastSeen: Date.now() }],
+    guesses: [],
+    secretNumber: null,
+    currentTurnIdx: 0,
+    round: 1,
+    guessCount: 0,
+    rangeLow: 0,
+    rangeHigh: 500,
+    roundLoser: null,
+    roundLoserName: null,
+    darrasGiven: 0,
+    actionId: null
+  };
+  setRoomData(code, room);
+  currentRoom = code;
+  isHost = true;
+  enterLobby();
+}
+
+function joinRoom() {
+  myName = document.getElementById('player-name').value.trim();
+  var code = document.getElementById('room-code-input').value.trim().toUpperCase();
+  if (!myName) { notify('Ismingizni kiriting!'); return; }
+  if (code.length !== 4) { notify("To'g'ri 4 harfli kod kiriting!"); return; }
+
+  var room = getRoomData(code);
+  if (!room) { notify('Bu kod bilan xona topilmadi!'); return; }
+  if (room.status !== 'lobby') { notify("O'yin allaqachon boshlangan!"); return; }
+  if (room.players.length >= 10) { notify("Xona to'lgan (max 10 kishi)!"); return; }
+
+  var already = room.players.find(function(p){ return p.id === myId; });
+  if (already) { notify('Siz allaqachon bu xondasiz!'); return; }
+
+  room.players.push({ id: myId, name: myName, darras: 0, lastSeen: Date.now() });
+  setRoomData(code, room);
+  currentRoom = code;
+  isHost = false;
+  enterLobby();
+}
+
+// ==============================
+//  LOBBY
+// ==============================
+function enterLobby() {
+  showScreen('lobby-screen');
+  document.getElementById('display-code').textContent = currentRoom;
+  document.getElementById('game-room-code').textContent = currentRoom;
+
+  if (isHost) {
+    document.getElementById('host-controls').style.display = 'block';
+    document.getElementById('guest-waiting').style.display = 'none';
+  } else {
+    document.getElementById('host-controls').style.display = 'none';
+    document.getElementById('guest-waiting').style.display = 'block';
+  }
+  startSync();
+}
+
+var _lobbyKnownIds = [];
+
+function renderLobby(room) {
+  var now = Date.now();
+  var alive = room.players.filter(function(p){ return now - p.lastSeen < 7000; });
+  var MAX = 10;
+
+  // Track which IDs are new (to animate only them)
+  var newIds = alive.map(function(p){ return p.id; })
+    .filter(function(id){ return _lobbyKnownIds.indexOf(id) === -1; });
+  _lobbyKnownIds = alive.map(function(p){ return p.id; });
+
+  // Players list
+  var html = alive.map(function(p, i) {
+    var isHost = p.id === room.host;
+    var isNew  = newIds.indexOf(p.id) !== -1;
+    return '<div class="player-item ' + (isHost ? 'host' : '') + '" style="' + (isNew ? 'animation:slideIn 0.3s ease;' : 'animation:none;') + '">' +
+      '<div class="player-num">' + (i + 1) + '</div>' +
+      '<div class="player-dot"></div>' +
+      '<div class="player-name-wrap">' +
+        '<span class="player-name-text">' + escHtml(p.name) +
+          (p.id === myId ? '<span class="player-you-tag">(siz)</span>' : '') +
+        '</span>' +
+      '</div>' +
+      (isHost ? '<span class="host-badge">XONA EGASI</span>' : '') +
+      '</div>';
+  }).join('');
+  document.getElementById('lobby-players').innerHTML = html;
+
+  // Empty slots (show up to 3 waiting slots, max up to 10)
+  var emptyCount = Math.min(3, MAX - alive.length);
+  var eHtml = '';
+  for (var i = 0; i < emptyCount; i++) {
+    eHtml += '<div class="empty-slot">' +
+      '<div class="empty-slot-num">' + (alive.length + i + 1) + '</div>' +
+      '<span class="empty-slot-text">kutilmoqda...</span>' +
+      '</div>';
+  }
+  document.getElementById('empty-slots').innerHTML = eHtml;
+
+  // Count badge
+  var badge = document.getElementById('lobby-count-badge');
+  if (badge) {
+    badge.textContent = alive.length + ' / ' + MAX;
+    badge.className = 'lobby-count-badge' + (alive.length >= 2 ? ' ready' : '');
+  }
+
+  // Status
+  var statusEl = document.getElementById('lobby-status');
+  if (alive.length < 2) {
+    statusEl.textContent = "O'yin boshlash uchun kamida 2 kishi kerak";
+    statusEl.style.color = '#4a3f6b';
+  } else {
+    statusEl.textContent = alive.length + " kishi tayyor — o'yin boshlash mumkin!";
+    statusEl.style.color = '#4ade80';
+  }
+
+  var btn = document.getElementById('start-btn');
+  if (btn) {
+    if (alive.length < 2) {
+      btn.disabled = true;
+      btn.textContent = 'Kamida 2 kishi kerak';
+    } else {
+      btn.disabled = false;
+      btn.textContent = "O'yinni boshlash (" + alive.length + " kishi) →";
+    }
+  }
+}
+
+function leaveRoom() {
+  _lobbyKnownIds = [];
+  if (currentRoom) {
+    var room = getRoomData(currentRoom);
+    if (room) {
+      room.players = room.players.filter(function(p){ return p.id !== myId; });
+      if (room.players.length === 0) {
+        localStorage.removeItem(PREFIX + currentRoom);
+      } else {
+        if (room.host === myId && room.players.length > 0) {
+          room.host = room.players[0].id;
+        }
+        setRoomData(currentRoom, room);
+      }
+    }
+  }
+  stopSync();
+  currentRoom = null;
+  isHost = false;
+  showScreen('home-screen');
+}
+
+// ==============================
+//  START GAME
+// ==============================
+function startGame() {
+  var room = getRoomData(currentRoom);
+  if (!room) return;
+  var now = Date.now();
+  var alive = room.players.filter(function(p){ return now - p.lastSeen < 7000; });
+  if (alive.length < 2) { notify('Kamida 2 kishi kerak!'); return; }
+
+  room.status = 'playing';
+  room.secretNumber = Math.floor(Math.random() * 501);
+  room.players = alive;
+  room.currentTurnIdx = 0;
+  room.guessCount = 0;
+  room.guesses = [];
+  room.round = 1;
+  room.rangeLow = 0;
+  room.rangeHigh = 500;
+  room.roundLoser = null;
+  room.roundLoserName = null;
+  room.darrasGiven = 0;
+  room.actionId = 'start_' + Date.now();
+  setRoomData(currentRoom, room);
+}
+
+// ==============================
+//  GAME RENDER
+// ==============================
+function enterGame(room) {
+  showScreen('game-screen');
+  resetNumpad();
+  renderGame(room);
+}
+
+function renderGame(room) {
+  var players = room.players;
+  var tIdx = room.currentTurnIdx % players.length;
+  var curPlayer = players[tIdx];
+  var isMyTurn = curPlayer && curPlayer.id === myId;
+
+  document.getElementById('round-label').textContent = 'RAUND ' + room.round;
+  document.getElementById('guess-count-label').textContent = room.guessCount + ' ta taxmin qilindi';
+  document.getElementById('range-display').textContent = room.rangeLow + ' — ' + room.rangeHigh;
+
+  var turnEl = document.getElementById('turn-indicator');
+  if (isMyTurn) {
+    turnEl.className = 'turn-indicator turn-mine';
+    turnEl.textContent = '🎯 Sizning navbatingiz! Son ayting.';
+  } else {
+    turnEl.className = 'turn-indicator turn-other';
+    turnEl.textContent = (curPlayer ? escHtml(curPlayer.name) : '...') + ' navbati...';
+  }
+
+  var inp = document.getElementById('guess-input');
+  var btn = document.getElementById('guess-btn');
+  inp.disabled = !isMyTurn;
+  btn.disabled = !isMyTurn;
+  inp.min = room.rangeLow;
+  inp.max = room.rangeHigh;
+
+  // numpad keys enabled/disabled visually
+  document.querySelectorAll('.np-btn').forEach(function(b){
+    b.style.opacity = isMyTurn ? '1' : '0.3';
+    b.style.pointerEvents = isMyTurn ? 'auto' : 'none';
+  });
+
+  if (isMyTurn && window.innerWidth > 620) inp.focus();
+
+  // hints
+  var hintBar = document.getElementById('hint-bar');
+  hintBar.innerHTML = '';
+  if (room.guesses && room.guesses.length > 0) {
+    var last = room.guesses[room.guesses.length - 1];
+    if (last.result === 'higher') {
+      hintBar.innerHTML += '<span class="hint-tag hint-higher">↑ KATTAROQ</span>';
+    } else if (last.result === 'lower') {
+      hintBar.innerHTML += '<span class="hint-tag hint-lower">↓ KICHIKROQ</span>';
+    }
+    var dist = Math.abs(last.num - room.secretNumber);
+    if (dist === 0) {
+    } else if (dist <= 10) {
+      hintBar.innerHTML += '<span class="hint-tag hint-hot">🔥 JUDA ISSIQ!</span>';
+    } else if (dist <= 30) {
+      hintBar.innerHTML += '<span class="hint-tag hint-warm">🌡️ ISSIQ</span>';
+    } else if (dist <= 70) {
+      hintBar.innerHTML += '<span class="hint-tag" style="background:#0c1f0c;color:#86efac;border:1px solid #166534;">❄️ ILIQ</span>';
+    } else {
+      hintBar.innerHTML += '<span class="hint-tag" style="background:#0f1729;color:#93c5fd;border:1px solid #1d4ed8;">🧊 SOVUQ</span>';
+    }
+  }
+
+  // history
+  var hist = document.getElementById('guess-history');
+  if (!room.guesses || room.guesses.length === 0) {
+    hist.innerHTML = '<div style="color:#4a3f6b;font-size:0.8rem;text-align:center;padding:1rem;">Hali taxmin yo\'q</div>';
+  } else {
+    var html = '';
+    var reversed = room.guesses.slice().reverse();
+    reversed.forEach(function(g) {
+      var resClass = g.result === 'higher' ? 'res-higher' : g.result === 'lower' ? 'res-lower' : 'res-found';
+      var resText  = g.result === 'higher' ? '↑ Kattaroq' : g.result === 'lower' ? '↓ Kichikroq' : '🎯 Topildi!';
+      html += '<div class="history-item">' +
+        '<div><div class="history-num">' + g.num + '</div>' +
+        '<div class="history-meta">' + escHtml(g.playerName) + '</div></div>' +
+        '<div class="' + resClass + '" style="font-size:0.8rem;">' + resText + '</div>' +
+        '</div>';
+    });
+    hist.innerHTML = html;
+  }
+
+  // players panel
+  var pEl = document.getElementById('game-players');
+  pEl.innerHTML = players.map(function(p, i) {
+    var isCur = i === tIdx;
+    var darraHtml = '';
+    if (p.darras > 0) {
+      var shown = Math.min(p.darras, 5);
+      darraHtml = '🩹'.repeat(shown) + (p.darras > 5 ? ' +' + (p.darras - 5) : '');
+    } else {
+      darraHtml = '<span style="color:#2d2640;">—</span>';
+    }
+    return '<div class="score-item">' +
+      '<div class="score-name">' +
+      '<div class="player-dot' + (isCur ? '' : ' offline') + '" style="' + (isCur ? 'background:#c084fc' : '') + '"></div>' +
+      '<span class="' + (isCur ? 'active-player' : '') + '">' + escHtml(p.name) + (p.id === myId ? ' ★' : '') + '</span>' +
+      (isCur ? '<span style="font-size:0.7rem;color:#c084fc;margin-left:4px;">◀</span>' : '') +
+      '</div>' +
+      '<div class="darra-count">' + darraHtml + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+// ==============================
+//  MAKE GUESS
+// ==============================
+function makeGuess() {
+  var room = getRoomData(currentRoom);
+  if (!room || room.status !== 'playing') return;
+
+  var inp = document.getElementById('guess-input');
+  var num = parseInt(inp.value, 10);
+
+  if (isNaN(num)) { notify('Son kiriting!'); return; }
+  if (num < room.rangeLow || num > room.rangeHigh) {
+    notify(room.rangeLow + ' dan ' + room.rangeHigh + ' gacha son kiriting!');
+    return;
+  }
+
+  var players = room.players;
+  var tIdx = room.currentTurnIdx % players.length;
+  var curPlayer = players[tIdx];
+  if (!curPlayer || curPlayer.id !== myId) {
+    notify('Sizning navbatingiz emas!'); return;
+  }
+
+  var result;
+  if (num === room.secretNumber) {
+    result = 'found';
+  } else if (num < room.secretNumber) {
+    result = 'higher';
+    room.rangeLow = num + 1;
+  } else {
+    result = 'lower';
+    room.rangeHigh = num - 1;
+  }
+
+  room.guesses.push({ num: num, playerName: myName, playerId: myId, result: result });
+  room.guessCount++;
+
+  if (result === 'found') {
+    var loser = room.players.find(function(p){ return p.id === myId; });
+    if (loser) loser.darras += room.guessCount;
+    room.status = 'round_over';
+    room.roundLoser = myId;
+    room.roundLoserName = myName;
+    room.darrasGiven = room.guessCount;
+    room.actionId = 'roundover_' + Date.now();
+    setRoomData(currentRoom, room);
+    showRoundOver(room);
+  } else {
+    room.currentTurnIdx = (tIdx + 1) % players.length;
+    room.actionId = 'guess_' + Date.now();
+    setRoomData(currentRoom, room);
+  }
+  inp.value = '';
+  resetNumpad();
+}
+
+// ==============================
+//  ROUND OVER
+// ==============================
+function showRoundOver(room) {
+  showScreen('round-over-screen');
+  renderRoundOver(room);
+}
+
+function renderRoundOver(room) {
+  document.getElementById('round-title').textContent = 'Son topildi: ' + room.secretNumber;
+  document.getElementById('round-sub').textContent =
+    escHtml(room.roundLoserName) + ' ' + room.guessCount +
+    ' ta taxmindan keyin sonni topdi va ' + room.darrasGiven + ' ta darra oldi!';
+
+  var sorted = room.players.slice().sort(function(a,b){ return a.darras - b.darras; });
+  var html = sorted.map(function(p) {
+    var isLoser = p.id === room.roundLoser;
+    return '<div class="final-item ' + (isLoser ? 'loser-row' : '') + '">' +
+      '<span>' + escHtml(p.name) + (p.id === myId ? ' <span style="color:#7c6fa0">(siz)</span>' : '') + '</span>' +
+      '<span class="darras">' + (p.darras > 0 ? '🩹 ' + p.darras + ' darra' : '✓ Toza') + '</span>' +
+      '</div>';
+  }).join('');
+  document.getElementById('round-scores').innerHTML = html;
+
+  var ctrl = document.getElementById('round-controls');
+  var amHost = isHost || (room.host === myId);
+  if (amHost) {
+    ctrl.innerHTML =
+      '<button class="btn btn-primary" onclick="nextRound()" style="max-width:320px;">Keyingi raund →</button>' +
+      '<button class="btn btn-secondary" onclick="endGame()" style="max-width:320px;margin-top:0.5rem;">O\'yinni tugatish</button>';
+  } else {
+    ctrl.innerHTML = '<div style="color:#4a3f6b;font-size:0.85rem;margin-top:0.5rem;">Xona egasi keyingi raundni boshlaguncha kuting...</div>';
+  }
+}
+
+function nextRound() {
+  var room = getRoomData(currentRoom);
+  if (!room) return;
+  room.status = 'playing';
+  room.secretNumber = Math.floor(Math.random() * 501);
+  room.round++;
+  room.guessCount = 0;
+  room.guesses = [];
+  room.rangeLow = 0;
+  room.rangeHigh = 500;
+  room.currentTurnIdx = 0;
+  room.roundLoser = null;
+  room.roundLoserName = null;
+  room.darrasGiven = 0;
+  room.actionId = 'newround_' + Date.now();
+  setRoomData(currentRoom, room);
+}
+
+function endGame() {
+  var room = getRoomData(currentRoom);
+  if (!room) return;
+  room.status = 'gameover';
+  room.actionId = 'gameover_' + Date.now();
+  setRoomData(currentRoom, room);
+  showGameOver(room);
+}
+
+// ==============================
+//  GAME OVER
+// ==============================
+function showGameOver(room) {
+  showScreen('gameover-screen');
+  var sorted = room.players.slice().sort(function(a,b){ return a.darras - b.darras; });
+  var winner = sorted[0];
+  document.getElementById('gameover-sub').textContent =
+    "G'olib: " + winner.name + ' (eng kam darra: ' + winner.darras + ')';
+
+  var medals = ['🥇','🥈','🥉'];
+  var html = sorted.map(function(p, i) {
+    return '<div class="final-item ' + (i === 0 ? 'winner-row' : '') + '">' +
+      '<span>' + (medals[i] || (i+1+'.')) + ' ' + escHtml(p.name) +
+      (p.id === myId ? ' <span style="color:#7c6fa0">(siz)</span>' : '') + '</span>' +
+      '<span class="darras">' + p.darras + ' darra</span>' +
+      '</div>';
+  }).join('');
+  document.getElementById('gameover-scores').innerHTML = html;
+}
+
+// ==============================
+//  RESET
+// ==============================
+function resetToHome() {
+  _lobbyKnownIds = [];
+  stopSync();
+  if (currentRoom) localStorage.removeItem(PREFIX + currentRoom);
+  currentRoom = null;
+  isHost = false;
+  lastActionSeen = null;
+  resetNumpad();
+  document.getElementById('room-code-input').value = '';
+  showScreen('home-screen');
+}
+
+// ==============================
+//  SYNC LOOP
+// ==============================
+function startSync() {
+  stopSync();
+  heartbeatInterval = setInterval(function() {
+    if (!currentRoom) return;
+    var room = getRoomData(currentRoom);
+    if (!room) return;
+    var me = room.players.find(function(p){ return p.id === myId; });
+    if (me) {
+      me.lastSeen = Date.now();
+      setRoomData(currentRoom, room);
+    }
+  }, 1500);
+
+  syncInterval = setInterval(function() {
+    if (!currentRoom) return;
+    var room = getRoomData(currentRoom);
+    if (!room) return;
+
+    var screen = (document.querySelector('.screen.active') || {}).id;
+
+    if (room.status === 'lobby') {
+      if (screen === 'lobby-screen') renderLobby(room);
+      return;
+    }
+    if (room.host === myId) isHost = true;
+
+    if (room.status === 'playing') {
+      if (screen === 'lobby-screen' || screen === 'round-over-screen') {
+        enterGame(room);
+      } else if (screen === 'game-screen') {
+        renderGame(room);
+      }
+    } else if (room.status === 'round_over') {
+      if (screen === 'game-screen') {
+        showRoundOver(room);
+      } else if (screen === 'round-over-screen') {
+        if (room.actionId !== lastActionSeen) {
+          lastActionSeen = room.actionId;
+          renderRoundOver(room);
+        }
+      }
+    } else if (room.status === 'gameover') {
+      if (screen !== 'gameover-screen') showGameOver(room);
+    }
+  }, 700);
+}
+
+function stopSync() {
+  if (syncInterval)      clearInterval(syncInterval);
+  if (heartbeatInterval) clearInterval(heartbeatInterval);
+  syncInterval = null;
+  heartbeatInterval = null;
+}
+
+// ==============================
+//  UTILS
+// ==============================
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Keyboard shortcuts (desktop)
+document.getElementById('guess-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') makeGuess();
+});
+document.getElementById('player-name').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') document.getElementById('room-code-input').focus();
+});
+document.getElementById('room-code-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') joinRoom();
+});
+document.getElementById('room-code-input').addEventListener('input', function(e) {
+  e.target.value = e.target.value.toUpperCase();
+});
+
+// ==============================
+//  ANIMATED BACKGROUND
+// ==============================
+(function() {
+  var canvas = document.getElementById('bg-canvas');
+  var ctx = canvas.getContext('2d');
+  var symbols = ['?','?','?','?','!','✓','×','0','1','2','3','4','5','6','7','8','9','42','13','77','500','0','↑','↓','★','♦','≈','∞','#','%'];
+  var particles = [];
+  var W, H;
+
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function randomBetween(a, b) { return a + Math.random() * (b - a); }
+
+  function spawnParticle() {
+    var sym = symbols[Math.floor(Math.random() * symbols.length)];
+    var size = randomBetween(12, 48);
+    var palettes = ['rgba(192,132,252,','rgba(139,92,246,','rgba(167,139,250,','rgba(216,180,254,','rgba(109,40,217,','rgba(255,255,255,'];
+    var col = palettes[Math.floor(Math.random() * palettes.length)];
+    var alpha = randomBetween(0.06, sym === '?' ? 0.22 : 0.13);
+    return {
+      x: randomBetween(0, W), y: randomBetween(-H * 0.1, H * 1.1),
+      sym: sym, size: size, col: col, alpha: alpha,
+      vx: randomBetween(-0.25, 0.25), vy: randomBetween(-0.5, -0.12),
+      rot: randomBetween(0, Math.PI * 2), vrot: randomBetween(-0.008, 0.008),
+      life: 0, maxLife: randomBetween(300, 700),
+      pulse: randomBetween(0, Math.PI * 2), pulseSpeed: randomBetween(0.01, 0.04),
+    };
+  }
+
+  for (var i = 0; i < 60; i++) {
+    var p = spawnParticle();
+    p.life = Math.random() * p.maxLife;
+    particles.push(p);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.life++; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.pulse += p.pulseSpeed;
+      var lifeRatio = p.life / p.maxLife;
+      var fade = lifeRatio < 0.1 ? lifeRatio / 0.1 : lifeRatio > 0.8 ? (1 - lifeRatio) / 0.2 : 1;
+      var pulsedAlpha = p.alpha * fade * (0.7 + 0.3 * Math.sin(p.pulse));
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.font = 'bold ' + p.size + 'px "Courier New", monospace';
+      ctx.fillStyle = p.col + pulsedAlpha.toFixed(3) + ')';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(p.sym, 0, 0);
+      ctx.restore();
+      if (p.life > p.maxLife || p.y < -100 || p.x < -100 || p.x > W + 100) {
+        particles[i] = spawnParticle();
+      }
+    }
+    while (particles.length < 70) particles.push(spawnParticle());
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
